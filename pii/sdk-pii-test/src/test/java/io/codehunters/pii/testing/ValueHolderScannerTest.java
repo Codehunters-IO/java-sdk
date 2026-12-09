@@ -23,7 +23,8 @@ class ValueHolderScannerTest {
   }
 
   @Test
-  void should_skip_enums_interfaces_anonymous_synthetic_and_static_instance_holders_when_scanning() {
+  void
+      should_skip_enums_interfaces_anonymous_synthetic_and_static_instance_holders_when_scanning() {
     var anonymous = Constants.anonymous().getClass();
 
     var holders = ValueHolderScanner.including().valueHolders(FIXTURES);
