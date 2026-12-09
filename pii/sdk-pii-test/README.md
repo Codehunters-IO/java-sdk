@@ -71,3 +71,58 @@ anonymous and synthetic classes, Kotlin-generated classes (`$WhenMappings`, `$De
 `$Companion`, `$$`) and Kotlin `object`s (a static `INSTANCE` field).
 `ValueHolderScanner.productionClasses()` skips test classes; `including(ImportOption...)` applies
 exactly the options given.
+
+## Outbound channels
+
+Each channel helper needs its stack on the test classpath; a service that uses the channel already
+has it. Every `assertNoneContain` also fails when nothing was captured, since a check over no
+events proves nothing.
+
+| Helper | Needs | Searches |
+|---|---|---|
+| `LogCapture` | Logback | formatted and raw message, arguments, MDC values, key-value pairs, the whole throwable chain |
+| `SpanCapture` | OpenTelemetry SDK (`inventory()`: Micrometer Tracing) | span name, attribute values, event names and attributes, status description |
+| `OutboxLeakScan` | `spring-jdbc`, PostgreSQL | every text, varchar, char, json, jsonb and bytea column of the outbox table |
+
+### Logs
+
+```java
+try (LogCapture logs = LogCapture.start()) {
+  service.handle(commandWith(iban));
+  logs.assertNoneContain(List.of(iban)); // log channel leaks marker #0
+}
+```
+
+### Spans
+
+Register the capture on the real export path, so it sees what OTLP would see after every span
+filter:
+
+```java
+@TestConfiguration(proxyBeanMethods = false)
+class SpanCaptureConfig {
+  @Bean SpanCapture spanCapture() { return new SpanCapture(); }
+  @Bean SpanExporter recordingSpanExporter(SpanCapture capture) { return capture.exporter(); }
+  @Bean SpanExportingPredicate rawKeyInventory(SpanCapture capture) { return capture.inventory(); }
+}
+```
+
+```java
+spans.arm();
+service.handle(commandWith(iban));
+spans.flush(tracerProvider);
+spans.assertNoneContain(List.of(iban)); // span channel leaks marker #0
+spans.rawKeys();                         // attribute keys seen before the filters
+spans.disarm();
+```
+
+### Outbox
+
+```java
+new OutboxLeakScan(jdbcClient).assertClean(List.of(iban));
+// outbox channel leaks: [outbox_message.payload:#0]
+```
+
+`new OutboxLeakScan(jdbcClient, "other_table")` scans another table of the current schema. Table
+and column names must match `[a-z_][a-z0-9_]*` and are quoted; markers are bound as parameters. A
+table with no scannable column fails instead of passing.
