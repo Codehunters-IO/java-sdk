@@ -3,6 +3,8 @@ package io.codehunters.pii.sample;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import ch.qos.logback.classic.LoggerContext;
+import ch.qos.logback.classic.joran.JoranConfigurator;
 import io.codehunters.pii.event.PiiGuardViolation;
 import io.codehunters.pii.sample.document.SampleDocumentValue;
 import io.codehunters.pii.testing.LogCapture;
@@ -15,12 +17,12 @@ import io.opentelemetry.sdk.trace.SdkTracerProvider;
 import io.opentelemetry.sdk.trace.data.SpanData;
 import io.opentelemetry.sdk.trace.export.SpanExporter;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import javax.sql.DataSource;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.slf4j.Logger;
@@ -39,7 +41,6 @@ import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
-import org.springframework.test.context.TestPropertySource;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
@@ -68,6 +69,8 @@ class PiiSampleServiceIT {
   private static final String REFERENCE_DDL =
       "db/migration/outbox/postgresql/outbox_message_create.sql";
   private static final String COUNT_ROWS = "SELECT count(*) FROM outbox_message";
+  private static final String PII_MSG_CONFIG = "logback-piimsg.xml";
+  private static final String PII_MSG_APPENDER = "PII_MSG_CONSOLE";
 
   /** Obviously fake account number, logged raw to prove the log-layer masking. */
   private static final String SYNTHETIC_ACCOUNT = "0000 1111 2222 3333";
@@ -114,6 +117,7 @@ class PiiSampleServiceIT {
   void stopCapture() {
     logs.close();
     spans.disarm();
+    unloadPiiMessageConsole();
   }
 
   @Test
@@ -175,20 +179,37 @@ class PiiSampleServiceIT {
         .doesNotContain(SYNTHETIC_ACCOUNT);
   }
 
-  /** The same service with a Logback pattern layout that writes {@code %piiMsg}. */
-  @Nested
-  @TestPropertySource(properties = "logging.config=classpath:logback-piimsg.xml")
-  class PiiMessagePattern {
+  // Boot initializes Logback once per JVM, so a second context cannot switch to a pattern layout;
+  // the documented logback-spring.xml fragment is loaded on top of the running configuration.
+  @Test
+  void should_mask_a_raw_account_number_when_the_pattern_writes_pii_msg(CapturedOutput output)
+      throws Exception {
+    loadPiiMessageConsole();
 
-    @Test
-    void should_mask_a_raw_account_number_when_the_pattern_writes_pii_msg(CapturedOutput output) {
-      log.info("Careless line with account {}", SYNTHETIC_ACCOUNT);
+    log.info("Careless line with account {}", SYNTHETIC_ACCOUNT);
 
-      assertThat(output.getOut())
-          .contains("piimsg-layout")
-          .contains("[REDACTED]")
-          .doesNotContain(SYNTHETIC_ACCOUNT);
-    }
+    assertThat(output.getOut())
+        .contains("piimsg-layout")
+        .contains("[REDACTED]")
+        .doesNotContain(SYNTHETIC_ACCOUNT);
+  }
+
+  private static void loadPiiMessageConsole() throws Exception {
+    var configurator = new JoranConfigurator();
+    configurator.setContext((LoggerContext) LoggerFactory.getILoggerFactory());
+    configurator.doConfigure(new ClassPathResource(PII_MSG_CONFIG).getURL());
+  }
+
+  private static void unloadPiiMessageConsole() {
+    var root =
+        ((LoggerContext) LoggerFactory.getILoggerFactory())
+            .getLogger(org.slf4j.Logger.ROOT_LOGGER_NAME);
+    Optional.ofNullable(root.getAppender(PII_MSG_APPENDER))
+        .ifPresent(
+            appender -> {
+              root.detachAppender(appender);
+              appender.stop();
+            });
   }
 
   private long rowCount() {
