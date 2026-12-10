@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Pattern-layout variant of the sample service: the console writes %piiMsg instead of %msg. -->
+<configuration>
+  <conversionRule conversionWord="piiMsg" class="io.codehunters.pii.log.PiiMessageConverter"/>
+
+  <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+    <encoder>
+      <pattern>piimsg-layout %-5level [%X{traceId}] %logger{36} - %piiMsg%n</pattern>
+    </encoder>
+  </appender>
+
+  <root level="INFO">
+    <appender-ref ref="CONSOLE"/>
+  </root>
+</configuration>

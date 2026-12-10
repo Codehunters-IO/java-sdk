@@ -33,4 +33,15 @@ dependencies {
     testImplementation("org.springframework.boot:spring-boot-test")
     testImplementation("org.assertj:assertj-core")
     testImplementation("org.mockito:mockito-core")
+
+    // Sample service (test scope only): proves the three channels end to end with sdk-pii-test.
+    testImplementation(project(":sdk-pii-test"))
+    testImplementation(project(":sdk-event-messaging-jdbc"))
+    testImplementation("org.springframework.boot:spring-boot-starter-jdbc")
+    testImplementation("org.springframework.boot:spring-boot-jackson")
+    testImplementation("org.springframework.boot:spring-boot-micrometer-tracing-opentelemetry")
+    testImplementation("org.springframework.boot:spring-boot-micrometer-tracing-test")
+    testImplementation("org.testcontainers:testcontainers-postgresql")
+    testImplementation("org.testcontainers:testcontainers-junit-jupiter")
+    testRuntimeOnly("org.postgresql:postgresql")
 }
