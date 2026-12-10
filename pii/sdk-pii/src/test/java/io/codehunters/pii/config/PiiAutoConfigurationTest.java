@@ -2,6 +2,8 @@ package io.codehunters.pii.config;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.codehunters.pii.event.EventPayloadGuard;
+import io.codehunters.pii.log.Redactor;
 import io.codehunters.pii.span.PiiScrubbingSpanFilter;
 import io.micrometer.tracing.exporter.SpanFilter;
 import java.util.List;
@@ -11,6 +13,7 @@ import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.context.annotation.ImportCandidates;
 import org.springframework.boot.test.context.FilteredClassLoader;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
+import tools.jackson.databind.json.JsonMapper;
 
 class PiiAutoConfigurationTest {
 
@@ -97,5 +100,46 @@ class PiiAutoConfigurationTest {
         ImportCandidates.load(AutoConfiguration.class, getClass().getClassLoader());
 
     assertThat(candidates.getCandidates()).contains(PiiAutoConfiguration.class.getName());
+  }
+
+  @Test
+  void should_register_the_redactor_with_extra_patterns_when_they_are_set() {
+    runner
+        .withPropertyValues("codehunters.pii.log.extra-patterns=CASE-[0-9]{3}")
+        .run(
+            context ->
+                assertThat(context.getBean(Redactor.class).redact("CASE-123"))
+                    .isEqualTo("[REDACTED]"));
+  }
+
+  @Test
+  void should_register_the_event_guard_when_a_json_mapper_bean_exists() {
+    runner
+        .withBean(JsonMapper.class, () -> JsonMapper.builder().build())
+        .run(context -> assertThat(context).hasSingleBean(EventPayloadGuard.class));
+  }
+
+  @Test
+  void should_skip_the_event_guard_when_no_json_mapper_bean_exists() {
+    runner.run(context -> assertThat(context).doesNotHaveBean(EventPayloadGuard.class));
+  }
+
+  @Test
+  void should_skip_the_event_guard_when_jackson_is_absent() {
+    runner
+        .withClassLoader(new FilteredClassLoader(JsonMapper.class))
+        .run(context -> assertThat(context).doesNotHaveBean(EventPayloadGuard.class));
+  }
+
+  @Test
+  void should_not_register_log_or_event_beans_when_codehunters_pii_enabled_is_false() {
+    runner
+        .withBean(JsonMapper.class, () -> JsonMapper.builder().build())
+        .withPropertyValues("codehunters.pii.enabled=false")
+        .run(
+            context -> {
+              assertThat(context).doesNotHaveBean(Redactor.class);
+              assertThat(context).doesNotHaveBean(EventPayloadGuard.class);
+            });
   }
 }
