@@ -45,7 +45,7 @@ class PiiMessageConverterTest {
   void should_mask_through_a_pattern_layout_when_conversion_rule_is_registered() {
     PatternLayout layout = new PatternLayout();
     layout.setContext(context);
-    layout.getInstanceConverterMap().put("piiMsg", PiiMessageConverter.class.getName());
+    layout.getInstanceConverterMap().put("piiMsg", PiiMessageConverter::new);
     layout.setPattern("%level %piiMsg");
     layout.start();
 

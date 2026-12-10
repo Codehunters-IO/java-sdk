@@ -68,7 +68,7 @@ class PiiStructuredLoggingCustomizerTest {
   }
 
   private static Rendering writerWith(PiiStructuredLoggingCustomizer customizer) {
-    JsonWriter<Map<String, Object>> writer =
+    JsonWriter<Object> writer =
         JsonWriter.of(
             members -> {
               members.add("@timestamp", event -> TIMESTAMP);

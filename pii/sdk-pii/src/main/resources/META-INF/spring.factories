@@ -1,0 +1,2 @@
+org.springframework.boot.logging.structured.StructuredLoggingJsonMembersCustomizer=\
+io.codehunters.pii.log.PiiStructuredLoggingCustomizer
