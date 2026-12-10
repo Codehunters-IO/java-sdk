@@ -12,8 +12,8 @@ import java.util.List;
  * <conversionRule conversionWord="piiMsg" class="io.codehunters.pii.log.PiiMessageConverter"/>
  * }</pre>
  *
- * <p>Options ({@code %piiMsg{CASE-[0-9]+}}) add patterns on top of the defaults. A TurboFilter is
- * not used because it can only drop an event, never rewrite it.
+ * <p>Options ({@code %piiMsg{CASE-[0-9]+}}) add patterns on top of the defaults. A Logback turbo
+ * filter is not used because it can only drop an event, never rewrite it.
  */
 public final class PiiMessageConverter extends ClassicConverter {
 
