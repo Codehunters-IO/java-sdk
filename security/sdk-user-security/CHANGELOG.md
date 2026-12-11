@@ -1,6 +1,21 @@
 # Changelog — sdk-user-security
 
 
+## 6.1.0
+
+### Added
+- `OrganizationContextResolver`: resolves the organization a request acts for from the
+  `X-Tenant-Id` selector and the verified `organization` claim (alias array, alias-keyed object or
+  bare string), once per request. Matches the alias or the id. See ADR 0031.
+- `@ActiveOrganization` controller parameter (`ActiveOrganizationArgumentResolver`) yielding an
+  `OrganizationContext` (`id`, `alias`, org-scoped `roles`).
+- `OrganizationAccessDeniedException` (an `AccessDeniedException`, so 403) with the codes
+  `ORGANIZATION_REQUIRED`, `ORGANIZATION_NOT_GRANTED` and `ORGANIZATION_ID_MISSING`.
+- `codehunters.security.organization.header` (`X-Tenant-Id`), `.require-id` (`true`) and
+  `.role-client` in the new `OrganizationProperties`; `KeycloakSecurityProperties` is unchanged.
+- Startup fails when `codehunters.security.organization.role-client` is also listed in
+  `codehunters.security.role-clients`.
+
 ## 6.0.0
 
 See [MIGRATION-6.0.md](MIGRATION-6.0.md).

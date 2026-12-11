@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Pattern-layout variant of the sample service: a console appender that writes %piiMsg, not %msg.
+     Loaded on top of Boot's running configuration, so it adds an appender and changes nothing else. -->
+<configuration>
+  <conversionRule conversionWord="piiMsg" class="io.codehunters.pii.log.PiiMessageConverter"/>
+
+  <appender name="PII_MSG_CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+    <encoder>
+      <pattern>piimsg-layout %-5level [%X{traceId}] %logger{36} - %piiMsg%n</pattern>
+    </encoder>
+  </appender>
+
+  <root>
+    <appender-ref ref="PII_MSG_CONSOLE"/>
+  </root>
+</configuration>
