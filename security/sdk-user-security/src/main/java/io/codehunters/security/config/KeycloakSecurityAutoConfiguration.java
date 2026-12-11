@@ -10,7 +10,9 @@ import com.nimbusds.jose.util.DefaultResourceRetriever;
 import com.nimbusds.jwt.proc.DefaultJWTProcessor;
 import io.codehunters.security.gateway.GatewayHeadersFilter;
 import io.codehunters.security.jwt.KeycloakJwtAuthenticationConverter;
+import io.codehunters.security.mvc.ActiveOrganizationArgumentResolver;
 import io.codehunters.security.mvc.CurrentPrincipalArgumentResolver;
+import io.codehunters.security.organization.OrganizationContextResolver;
 import io.codehunters.security.session.ActiveSessionValidator;
 import io.codehunters.security.session.SessionIntrospector;
 import io.micrometer.core.instrument.FunctionCounter;
@@ -88,7 +90,7 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
 @ConditionalOnClass({SecurityFilterChain.class, JwtDecoder.class})
 @ConditionalOnBooleanProperty(name = "codehunters.security.enabled", matchIfMissing = true)
-@EnableConfigurationProperties(KeycloakSecurityProperties.class)
+@EnableConfigurationProperties({KeycloakSecurityProperties.class, OrganizationProperties.class})
 public class KeycloakSecurityAutoConfiguration {
 
   /** Name of the introspection result cache in the {@code cache.*} metrics. */
@@ -389,6 +391,30 @@ public class KeycloakSecurityAutoConfiguration {
   }
 
   /**
+   * Resolves the organization a request acts for from the selector header and the verified {@code
+   * organization} claim. Fails startup when the org role client is also a global role client:
+   * Keycloak copies organization-group roles into the top-level {@code resource_access}, so they
+   * would then apply to every organization.
+   *
+   * @param organization the organization configuration
+   * @param security the security configuration
+   * @return the resolver
+   */
+  @Bean
+  @ConditionalOnMissingBean
+  public OrganizationContextResolver organizationContextResolver(
+      OrganizationProperties organization, KeycloakSecurityProperties security) {
+    if (!organization.roleClient().isEmpty()
+        && security.roleClients().contains(organization.roleClient())) {
+      throw new IllegalStateException(
+          "codehunters.security.organization.role-client must not be listed in"
+              + " codehunters.security.role-clients: org-scoped roles would apply to every"
+              + " organization");
+    }
+    return new OrganizationContextResolver(organization);
+  }
+
+  /**
    * Enables {@code @PreAuthorize} and friends on application beans. Applications with their own
    * {@code @EnableMethodSecurity} settings turn this off with {@code
    * codehunters.security.method-security.enabled=false}.
@@ -402,18 +428,22 @@ public class KeycloakSecurityAutoConfiguration {
 
   /**
    * Lets controllers receive the {@link io.codehunters.security.KeycloakPrincipal} through {@link
-   * CurrentPrincipal}.
+   * CurrentPrincipal} and the active organization through {@link
+   * io.codehunters.security.organization.ActiveOrganization}.
    */
   @Configuration(proxyBeanMethods = false)
   @ConditionalOnClass(WebMvcConfigurer.class)
   static class CurrentPrincipalConfiguration {
 
     @Bean
-    WebMvcConfigurer keycloakArgumentResolverConfigurer() {
+    WebMvcConfigurer keycloakArgumentResolverConfigurer(
+        ObjectProvider<OrganizationContextResolver> organizations) {
       return new WebMvcConfigurer() {
         @Override
         public void addArgumentResolvers(List<HandlerMethodArgumentResolver> resolvers) {
           resolvers.add(new CurrentPrincipalArgumentResolver());
+          organizations.ifAvailable(
+              resolver -> resolvers.add(new ActiveOrganizationArgumentResolver(resolver)));
         }
       };
     }

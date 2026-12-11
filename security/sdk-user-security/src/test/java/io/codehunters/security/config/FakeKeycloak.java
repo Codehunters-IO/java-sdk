@@ -31,7 +31,7 @@ import java.util.function.Consumer;
  */
 public final class FakeKeycloak implements AutoCloseable {
 
-  static final String REALM = "test";
+  public static final String REALM = "test";
   static final String USER_ID = "user-1";
   public static final String CLIENT_ID = "svc";
 
@@ -55,7 +55,7 @@ public final class FakeKeycloak implements AutoCloseable {
     server.start();
   }
 
-  String url() {
+  public String url() {
     return "http://127.0.0.1:" + server.getAddress().getPort();
   }
 
