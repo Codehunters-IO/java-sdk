@@ -2,7 +2,7 @@ plugins {
     id("codehunters.bom")
 }
 
-version = "7.3.0"
+version = "7.4.0"
 description = "Bill of materials aligning the versions of every io.codehunters SDK module."
 
 // Every released library, and nothing else: `verifyBomConstraints` (part of `check`) fails when a
@@ -24,6 +24,8 @@ dependencies {
         api(project(":sdk-jpa"))
         api(project(":sdk-measure-micrometer"))
         api(project(":sdk-parameter"))
+        api(project(":sdk-pii"))
+        api(project(":sdk-pii-test"))
         api(project(":sdk-tracing"))
         api(project(":sdk-user-security"))
         api(project(":sdk-user-security-authz"))

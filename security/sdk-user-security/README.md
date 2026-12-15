@@ -130,6 +130,61 @@ metrics on, the `sessionIntrospectorMetrics` `MeterBinder` bean publishes:
 | `cache.evictions`, `cache.size`, ... `{cache=codehunters.security.introspection.cache}` | Micrometer's other Caffeine meters |
 | `codehunters.security.introspection.failures` | Calls that got no answer from Keycloak (timeouts, 5xx, connection refused) |
 
+## Active organization
+
+A controller parameter `@ActiveOrganization OrganizationContext organization` receives the
+organization the request acts for. The `X-Tenant-Id` header is only a **selector**; the **grant** is
+the `organization` claim of the access token Spring Security already verified (read from the
+`KeycloakAuthenticationToken`, never from the `Authorization` header again). The selector must equal,
+case-sensitively, the alias or the id of one organization in that claim; otherwise the request is
+denied with 403 before the controller runs.
+
+```java
+@GetMapping("/documents")
+List<DocumentView> documents(@ActiveOrganization OrganizationContext organization) {
+  return documents.of(organization.id());
+}
+```
+
+- Resolution is lazy and happens **once per request**: the result is cached in the request
+  attribute `io.codehunters.security.organization.OrganizationContext`. Code outside MVC calls
+  `OrganizationContextResolver.resolve(request)`. Endpoints without the parameter (actuator, public
+  catalogs, `/me`) are not affected: there is no servlet filter.
+- **Persist `id()`, never the alias.** A deleted organization's alias can be reused by another one.
+  `require-id: true` (the default) denies a token whose claim carries aliases only, so enable
+  Keycloak's *Add organization id* on the organization mapper.
+- Clients must request the `organization:*` scope (or `organization` / `organization:<alias>`):
+  without it Keycloak emits no `organization` claim and every `@ActiveOrganization` endpoint answers 403.
+- Machine clients (`client_credentials`) carry a hardcoded `organization` claim mapper in the
+  alias-keyed shape, `{"acme":{"id":"<org-id>"}}`, and go through the same check: their
+  `X-Tenant-Id` must match it. Use one client per organization.
+- The three Keycloak 26.7 claim shapes are read: alias array `["acme"]`, alias-keyed object
+  `{"acme":{"id":"…"}}` and a bare alias string.
+
+**Org-scoped roles.** `OrganizationContext.roles()` holds the roles of
+`codehunters.security.organization.role-client` read **only** from
+`organization.<alias>.resource_access.<role-client>.roles` of the active organization. Keycloak 26.7
+also copies organization-group roles into the top-level `resource_access` claim, where they would
+apply to every organization; so the role client must never be listed in
+`codehunters.security.role-clients`, and startup fails if it is.
+
+| Key | Default | Notes |
+|---|---|---|
+| `codehunters.security.organization.header` | `X-Tenant-Id` | Selector header; must not be blank |
+| `codehunters.security.organization.require-id` | `true` | Deny an organization granted without its id |
+| `codehunters.security.organization.role-client` | `""` | Org-scoped role client, e.g. `sentinel-org`; blank reads no org roles |
+
+| Denial | `OrganizationAccessDeniedException.code()` |
+|---|---|
+| No selector header | `ORGANIZATION_REQUIRED` |
+| Selector not in the verified claim, no claim, or no Keycloak token | `ORGANIZATION_NOT_GRANTED` |
+| Granted without id while `require-id` is on | `ORGANIZATION_ID_MISSING` |
+
+The exception extends Spring Security's `AccessDeniedException`, so it reaches the security
+`AccessDeniedHandler` (a 403 problem with `sdk-web`). A service `@ControllerAdvice` must not catch
+`AccessDeniedException` or `Exception` broadly, or the 403 turns into its own answer. Each denial is
+logged at `WARN` with the code only, never the selector, alias, id or token.
+
 ## Failure semantics
 
 | Situation | Response |
@@ -141,6 +196,7 @@ metrics on, the `sessionIntrospectorMetrics` `MeterBinder` bean publishes:
 | Keycloak introspection unreachable | 401 (`fail-open: false`) or accepted (`fail-open: true`) |
 | `x-user-id` / `x-user-roles` disagree with the token, or come without a token | 401, `application/problem+json` |
 | `@PreAuthorize` denies | 403 |
+| `@ActiveOrganization` denied (see [Active organization](#active-organization)) | 403 |
 
 With `sdk-web` (its errors part) on the classpath, 401 and 403 bodies are `application/problem+json` with
 `code` and `traceId`, and the 401 keeps the bearer `WWW-Authenticate` challenge. Any application

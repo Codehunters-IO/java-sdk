@@ -7,9 +7,11 @@ Releases are tagged `sdk-<module>/vX.Y.Z` (`bom/vX.Y.Z` for the BOM) by the run 
 
 | Module | Current | Changelog | Migration |
 |---|---|---|---|
-| `sdk-bom` | 7.3.0 | [below](#sdk-bom-730) | — |
-| `sdk-user-security` | 6.0.0 | [CHANGELOG](security/sdk-user-security/CHANGELOG.md) | [4.0](security/sdk-user-security/MIGRATION-4.0.md) · [5.0](security/sdk-user-security/MIGRATION-5.0.md) · [6.0](security/sdk-user-security/MIGRATION-6.0.md) |
+| `sdk-bom` | 7.4.0 | [below](#sdk-bom-740) | — |
+| `sdk-user-security` | 6.1.0 | [CHANGELOG](security/sdk-user-security/CHANGELOG.md) | [4.0](security/sdk-user-security/MIGRATION-4.0.md) · [5.0](security/sdk-user-security/MIGRATION-5.0.md) · [6.0](security/sdk-user-security/MIGRATION-6.0.md) |
 | `sdk-user-security-authz` | 6.0.0 | [CHANGELOG](security/sdk-user-security-authz/CHANGELOG.md) | [4.0](security/sdk-user-security-authz/MIGRATION-4.0.md) · [5.0](security/sdk-user-security-authz/MIGRATION-5.0.md) · [6.0](security/sdk-user-security-authz/MIGRATION-6.0.md) |
+| `sdk-pii` | 1.0.0 | [CHANGELOG](pii/sdk-pii/CHANGELOG.md) | — |
+| `sdk-pii-test` | 1.0.0 | [CHANGELOG](pii/sdk-pii-test/CHANGELOG.md) | — |
 | `sdk-tracing` | 3.0.0 | [CHANGELOG](sdk-tracing/CHANGELOG.md) | [2.0](sdk-tracing/MIGRATION-2.0.md) · [3.0](sdk-tracing/MIGRATION-3.0.md) |
 | `sdk-event-messaging-core` | 9.3.0 | [CHANGELOG](messaging/sdk-event-messaging-core/CHANGELOG.md) | [6.0](messaging/MIGRATION-6.0.md) · [7.0](messaging/MIGRATION-7.0.md) · [8.0](messaging/MIGRATION-8.0.md) · [9.0](messaging/MIGRATION-9.0.md) |
 | `sdk-event-messaging-jdbc` | 9.3.0 | [CHANGELOG](messaging/sdk-event-messaging-jdbc/CHANGELOG.md) | [9.0](messaging/MIGRATION-9.0.md) |
@@ -26,6 +28,18 @@ Releases are tagged `sdk-<module>/vX.Y.Z` (`bom/vX.Y.Z` for the BOM) by the run 
 | `sdk-jasper` | 2.1.0 | [CHANGELOG](sdk-jasper/CHANGELOG.md) | [2.0](sdk-jasper/MIGRATION-2.0.md) · [from commons-support](sdk-jasper/MIGRATION-from-commons-support.md) |
 | `sdk-jpa` | 4.0.0 | [CHANGELOG](sdk-jpa/CHANGELOG.md) | [2.0](sdk-jpa/MIGRATION-2.0.md) · [3.0](sdk-jpa/MIGRATION-3.0.md) · [4.0](sdk-jpa/MIGRATION-4.0.md) · [from commons-support](sdk-jpa/MIGRATION-from-commons-support.md) |
 | `sdk-geo-validation` | 2.0.0 | [CHANGELOG](sdk-geo-validation/CHANGELOG.md) | [2.0](sdk-geo-validation/MIGRATION-2.0.md) |
+
+## sdk-bom 7.4.0
+
+- `sdk-user-security` 6.1.0: `OrganizationContextResolver` resolves the organization a request acts
+  for from the `X-Tenant-Id` selector and the verified `organization` claim, exposed to controllers
+  as `@ActiveOrganization OrganizationContext`; a missing or ungranted organization is a 403
+  ([ADR 0031](docs/adr/0031-organization-context-resolver.md)). Additive.
+- `sdk-pii` 1.0.0 (new): default-deny span tag scrubbing, log masking for structured JSON and
+  pattern layouts, and an outbox payload guard, under `codehunters.pii.*`.
+- `sdk-pii-test` 1.0.0 (new, test scope): planted-value assertions, log and span capture, and a
+  completeness check that every value-holding class has a masking case
+  ([ADR 0032](docs/adr/0032-pii-toolkit-modules.md)).
 
 ## sdk-bom 7.3.0
 
