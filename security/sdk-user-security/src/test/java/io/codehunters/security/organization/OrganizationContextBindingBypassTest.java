@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.nimbusds.jwt.JWTClaimsSet;
 import io.codehunters.security.config.FakeKeycloak;
 import io.codehunters.security.config.KeycloakSecurityAutoConfiguration;
+import io.codehunters.security.config.OrganizationContextGuardAutoConfiguration;
 import io.codehunters.web.errors.config.WebErrorsAutoConfiguration;
 import java.util.Map;
 import java.util.Optional;
@@ -48,8 +49,6 @@ class OrganizationContextBindingBypassTest {
   private static final String FORGED_QUERY = "?id=" + VICTIM_ID + "&alias=victim&roles=org-admin";
   private static final String FORGED_BODY =
       "{\"id\":\"" + VICTIM_ID + "\",\"alias\":\"victim\",\"roles\":[\"org-admin\"]}";
-  private static final String GUARD_AUTO_CONFIGURATION =
-      "io.codehunters.security.config.OrganizationContextGuardAutoConfiguration";
   private static final String ORG_CLIENT = "sentinel-org";
 
   private final FakeKeycloak keycloak = new FakeKeycloak();
@@ -60,7 +59,8 @@ class OrganizationContextBindingBypassTest {
               AutoConfigurations.of(
                   JacksonAutoConfiguration.class,
                   WebErrorsAutoConfiguration.class,
-                  KeycloakSecurityAutoConfiguration.class))
+                  KeycloakSecurityAutoConfiguration.class,
+                  OrganizationContextGuardAutoConfiguration.class))
           .withUserConfiguration(BypassService.class)
           .withPropertyValues(
               "codehunters.security.url=" + keycloak.url(),
@@ -111,13 +111,13 @@ class OrganizationContextBindingBypassTest {
   }
 
   @Test
-  void should_fail_closed_when_keycloak_auto_configuration_is_absent() throws Exception {
+  void should_fail_closed_when_keycloak_auto_configuration_is_absent() {
     new WebApplicationContextRunner()
         .withConfiguration(
             AutoConfigurations.of(
                 JacksonAutoConfiguration.class,
                 WebErrorsAutoConfiguration.class,
-                guardAutoConfiguration()))
+                OrganizationContextGuardAutoConfiguration.class))
         .withUserConfiguration(BypassService.class)
         .run(context -> assertFailsClosed(context, plain(get("/bypass/active" + FORGED_QUERY))));
   }
@@ -125,7 +125,7 @@ class OrganizationContextBindingBypassTest {
   @Test
   void should_register_guard_for_web_mvc_test_slices() {
     assertThat(ImportCandidates.load(AutoConfigureWebMvc.class, getClass().getClassLoader()))
-        .contains(GUARD_AUTO_CONFIGURATION);
+        .contains(OrganizationContextGuardAutoConfiguration.class.getName());
   }
 
   @Test
@@ -138,10 +138,6 @@ class OrganizationContextBindingBypassTest {
               .andExpect(content().string(ACME_ID + ":acme:"));
           assertThat(context.getBean(Probe.class).received()).isNotNull();
         });
-  }
-
-  private static Class<?> guardAutoConfiguration() throws ClassNotFoundException {
-    return Class.forName(GUARD_AUTO_CONFIGURATION);
   }
 
   private void assertFailsClosed(AssertableWebApplicationContext context, SecuredRequest request)

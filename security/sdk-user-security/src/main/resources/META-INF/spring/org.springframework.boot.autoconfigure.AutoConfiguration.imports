@@ -1,1 +1,2 @@
 io.codehunters.security.config.KeycloakSecurityAutoConfiguration
+io.codehunters.security.config.OrganizationContextGuardAutoConfiguration

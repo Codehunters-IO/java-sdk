@@ -12,9 +12,15 @@ import org.springframework.web.method.support.HandlerMethodArgumentResolver;
 import org.springframework.web.method.support.ModelAndViewContainer;
 
 /**
- * Injects the request's {@link OrganizationContext} into controller parameters annotated with
- * {@link ActiveOrganization}. Never yields {@code null}: a request that may not act for the
- * selected organization fails with a 403 before the controller runs.
+ * Injects the request's {@link OrganizationContext} into controller parameters declared as
+ * {@code @ActiveOrganization OrganizationContext}. Never yields {@code null}: a request that may
+ * not act for the selected organization fails with a 403 before the controller runs.
+ *
+ * <p>Claims every {@link OrganizationContext} parameter, with or without the annotation and also
+ * wrapped in {@link java.util.Optional}, and every {@link ActiveOrganization} parameter, so none of
+ * them falls through to Spring MVC's default data binding. Any other shape than
+ * {@code @ActiveOrganization OrganizationContext} fails closed with an {@link
+ * IllegalStateException}.
  */
 public class ActiveOrganizationArgumentResolver implements HandlerMethodArgumentResolver {
 
@@ -31,8 +37,7 @@ public class ActiveOrganizationArgumentResolver implements HandlerMethodArgument
 
   @Override
   public boolean supportsParameter(MethodParameter parameter) {
-    return parameter.hasParameterAnnotation(ActiveOrganization.class)
-        && OrganizationContext.class.isAssignableFrom(parameter.getParameterType());
+    return OrganizationContextParameters.isClaimed(parameter);
   }
 
   @Override
@@ -41,6 +46,7 @@ public class ActiveOrganizationArgumentResolver implements HandlerMethodArgument
       ModelAndViewContainer mavContainer,
       NativeWebRequest webRequest,
       WebDataBinderFactory binderFactory) {
+    OrganizationContextParameters.requireSupportedShape(parameter);
     HttpServletRequest request = webRequest.getNativeRequest(HttpServletRequest.class);
     return resolver.resolve(Objects.requireNonNull(request, "servlet request"));
   }

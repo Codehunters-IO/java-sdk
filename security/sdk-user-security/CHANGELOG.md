@@ -1,6 +1,22 @@
 # Changelog — sdk-user-security
 
 
+## 6.1.1
+
+### Security
+- An `OrganizationContext` parameter not declared as `@ActiveOrganization OrganizationContext` (no
+  annotation, `Optional`, `@ModelAttribute`, `@RequestBody`) was data-bound from request parameters,
+  so a caller could forge the organization. Every such parameter now fails the request with
+  `IllegalStateException`; it is never bound.
+- With `codehunters.security.enabled=false` or in `@WebMvcTest` slices, `@ActiveOrganization`
+  parameters now fail instead of binding from the request (new
+  `OrganizationContextGuardAutoConfiguration`, always on for servlet MVC apps).
+
+### Changed
+- Unsupported `OrganizationContext` parameter shapes, and `@ActiveOrganization` without a registered
+  `OrganizationContextResolver`, now answer 500 (developer error) instead of a forged context.
+  Correct usage, `@ActiveOrganization OrganizationContext`, behaves exactly as in 6.1.0.
+
 ## 6.1.0
 
 ### Added
