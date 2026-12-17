@@ -1,5 +1,15 @@
 # Changelog — sdk-pii-test
 
+## 1.0.1
+
+### Changed
+- `PiiAssertions.assertNoValueLeak` rejects an empty secrets list with
+  `IllegalArgumentException("secrets must not be empty")`; an empty list used to pass, and the
+  class counted as covered by `PiiCompleteness`.
+- `OutboxLeakScan.assertClean` fails on an empty table with
+  `AssertionFailedError("outbox channel has no row")`; a scan over no row used to pass.
+  `findings(...)` is unchanged.
+
 ## 1.0.0
 
 ### Added

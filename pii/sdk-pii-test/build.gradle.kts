@@ -2,7 +2,7 @@ plugins {
     id("codehunters.java-library")
 }
 
-version = "1.0.0"
+version = "1.0.1"
 description = "Test-time checks that no document value leaks through toString, logs, spans or the outbox."
 
 codehuntersPackages {
