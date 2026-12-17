@@ -29,6 +29,8 @@ class OutboxLeakScanPostgresIT {
   private static final String SIDE_TABLE_DDL =
       "CREATE TABLE side_event (id INT PRIMARY KEY, body BYTEA, headers JSONB, seq INT)";
   private static final String MIXED_CASE_DDL = "CREATE TABLE mixed_case (\"Payload\" TEXT)";
+  private static final String EMPTY_TABLE_DDL =
+      "CREATE TABLE empty_event (id INT PRIMARY KEY, body TEXT)";
   private static final String INSERT_OUTBOX =
       "INSERT INTO outbox_message (id, origin, topic, payload, status, occurred_at) "
           + "VALUES (:id, 'ocr', 'document.extracted', :payload, 'PENDING', now())";
@@ -48,6 +50,7 @@ class OutboxLeakScanPostgresIT {
     jdbc = JdbcClient.create(dataSource);
     jdbc.sql(SIDE_TABLE_DDL).update();
     jdbc.sql(MIXED_CASE_DDL).update();
+    jdbc.sql(EMPTY_TABLE_DDL).update();
   }
 
   @BeforeEach
@@ -112,6 +115,16 @@ class OutboxLeakScanPostgresIT {
     assertThatIllegalStateException()
         .isThrownBy(() -> scan.findings(MARKERS))
         .withMessage("no_such_table has no text, jsonb or bytea column in the current schema");
+  }
+
+  @Test
+  void should_fail_when_the_outbox_table_has_no_row() {
+    var scan = new OutboxLeakScan(jdbc, "empty_event");
+
+    var error = catchThrowableOfType(AssertionFailedError.class, () -> scan.assertClean(MARKERS));
+
+    assertThat(error).isNotNull();
+    assertThat(error.getMessage()).isEqualTo("outbox channel has no row");
   }
 
   private static void insertOutbox(String payload) {
