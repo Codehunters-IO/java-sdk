@@ -2,7 +2,7 @@ plugins {
     id("codehunters.java-library")
 }
 
-version = "6.1.0"
+version = "6.1.1"
 description = "Keycloak-backed request authentication for servlet applications."
 
 codehuntersPackages {
@@ -37,6 +37,7 @@ dependencies {
     testImplementation("ch.qos.logback:logback-classic")
     testImplementation(project(":sdk-web"))
     testImplementation("org.springframework.boot:spring-boot-webmvc")
+    testImplementation("org.springframework.boot:spring-boot-webmvc-test")
     testImplementation("org.springframework.boot:spring-boot-jackson")
     testImplementation("com.jayway.jsonpath:json-path")
 }

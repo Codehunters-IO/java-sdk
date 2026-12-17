@@ -1,12 +1,15 @@
 package io.codehunters.pii.config;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import io.codehunters.pii.event.EventPayloadGuard;
+import io.codehunters.pii.event.PiiGuardViolation;
 import io.codehunters.pii.log.Redactor;
 import io.codehunters.pii.span.PiiScrubbingSpanFilter;
 import io.micrometer.tracing.exporter.SpanFilter;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
@@ -140,6 +143,21 @@ class PiiAutoConfigurationTest {
             context -> {
               assertThat(context).doesNotHaveBean(Redactor.class);
               assertThat(context).doesNotHaveBean(EventPayloadGuard.class);
+            });
+  }
+
+  @Test
+  void should_keep_default_denied_fields_when_the_service_adds_one() {
+    runner
+        .withBean(JsonMapper.class, () -> JsonMapper.builder().build())
+        .withPropertyValues("codehunters.pii.event.denied-fields[0]=iban")
+        .run(
+            context -> {
+              EventPayloadGuard guard = context.getBean(EventPayloadGuard.class);
+              assertThatThrownBy(() -> guard.check(Map.of("ocrText", 1)))
+                  .isInstanceOf(PiiGuardViolation.class);
+              assertThatThrownBy(() -> guard.check(Map.of("iban", 1)))
+                  .isInstanceOf(PiiGuardViolation.class);
             });
   }
 }

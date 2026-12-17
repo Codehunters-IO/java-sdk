@@ -73,4 +73,13 @@ class PiiAssertionsTest {
         .isThrownBy(() -> PiiAssertions.assertNoValueLeak(subject, List.of(SECRET), List.of("")))
         .withMessage("expectedFragments must not contain empty strings");
   }
+
+  @Test
+  void should_reject_empty_secrets_when_asserting_no_value_leak() {
+    var subject = new Leaky(OTHER_SECRET);
+
+    assertThatIllegalArgumentException()
+        .isThrownBy(() -> PiiAssertions.assertNoValueLeak(subject, List.of(), List.of("Leaky")))
+        .withMessage("secrets must not be empty");
+  }
 }
