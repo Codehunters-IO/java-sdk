@@ -12,6 +12,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.util.RawValue;
 
 class EventPayloadGuardTest {
 
@@ -207,7 +208,8 @@ class EventPayloadGuardTest {
 
   @Test
   void should_reject_a_node_it_cannot_inspect() {
-    ObjectNode payload = jsonMapper.createObjectNode().putPOJO("blob", new Document("X", 1));
+    ObjectNode payload =
+        jsonMapper.createObjectNode().putRawValue("blob", new RawValue("{\"rawText\":1}"));
 
     assertThatThrownBy(() -> wideGuard.check(payload))
         .isInstanceOf(PiiGuardViolation.class)

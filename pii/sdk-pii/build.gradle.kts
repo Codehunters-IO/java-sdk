@@ -2,7 +2,7 @@ plugins {
     id("codehunters.java-library")
 }
 
-version = "1.0.0"
+version = "1.0.1"
 description = "Runtime scrubbing of document values from spans, logs and outbox events."
 
 codehuntersPackages {

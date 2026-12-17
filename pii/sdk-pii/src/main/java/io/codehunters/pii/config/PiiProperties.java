@@ -49,7 +49,9 @@ public record PiiProperties(
   /**
    * The outbox event channel.
    *
-   * @param deniedFields JSON field names a payload must never carry, at any depth
+   * @param deniedFields JSON field names a payload must never carry, at any depth; names added to
+   *     {@code EventPayloadGuard.DEFAULT_DENIED_FIELDS}; matched ignoring case, {@code _} and
+   *     {@code -}
    * @param maxStringLength the longest string value a payload may carry
    */
   public record Event(
