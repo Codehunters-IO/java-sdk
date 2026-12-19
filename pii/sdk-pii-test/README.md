@@ -125,4 +125,5 @@ new OutboxLeakScan(jdbcClient).assertClean(List.of(iban));
 
 `new OutboxLeakScan(jdbcClient, "other_table")` scans another table of the current schema. Table
 and column names must match `[a-z_][a-z0-9_]*` and are quoted; markers are bound as parameters. A
-table with no scannable column fails instead of passing.
+table with no scannable column fails instead of passing. `assertClean` also fails with `outbox
+channel has no row` when the table is empty, because a scan over no row proves nothing.

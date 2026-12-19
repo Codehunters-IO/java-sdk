@@ -60,7 +60,8 @@ public final class OutboxLeakScan {
   }
 
   /**
-   * Fails with {@code outbox channel leaks: [<findings>]} when any column holds a marker.
+   * Fails with {@code outbox channel leaks: [<findings>]} when any column holds a marker, and with
+   * {@code outbox channel has no row} when the table is empty: a scan over no row proves nothing.
    *
    * @param markers planted values; none may be empty
    */
@@ -69,6 +70,13 @@ public final class OutboxLeakScan {
     if (!findings.isEmpty()) {
       throw new AssertionFailedError("outbox channel leaks: " + findings);
     }
+    if (rowCount() == 0) {
+      throw new AssertionFailedError("outbox channel has no row");
+    }
+  }
+
+  private long rowCount() {
+    return jdbc.sql("SELECT count(*) FROM " + quoted(table)).query(Long.class).single();
   }
 
   private Stream<String> findings(Column column, List<String> markers) {

@@ -16,7 +16,7 @@ public final class PiiAssertions {
    * the index of the offending entry only, never its text nor the rendering.
    *
    * @param subject the value-holding instance under test
-   * @param secrets planted values that must not appear; none may be empty
+   * @param secrets planted values that must not appear; at least one, none may be empty
    * @param expectedFragments text that must appear, such as the class name; at least one
    */
   public static void assertNoValueLeak(
@@ -28,6 +28,9 @@ public final class PiiAssertions {
   }
 
   private static void requireArguments(List<String> secrets, List<String> expectedFragments) {
+    if (secrets.isEmpty()) {
+      throw new IllegalArgumentException("secrets must not be empty");
+    }
     if (secrets.stream().anyMatch(String::isEmpty)) {
       throw new IllegalArgumentException("secrets must not contain empty strings");
     }

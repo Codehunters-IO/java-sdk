@@ -58,12 +58,14 @@ codehunters:
 
 | Rule | Pattern |
 |------|---------|
-| Digit runs of 8 or more, single spaces or dashes allowed (cards, accounts) | `\d(?:[ -]?\d){7,}` |
-| Email addresses | local part `@` domain |
+| Digit runs of 8 or more, single spaces or dashes allowed (cards, accounts); UUIDs and ISO dates are kept | `\d(?:[ -]?\d){7,}+` |
+| Email addresses | local part (up to 256) `@` domain labels (up to 63 each, at most 9) and a TLD of 2 to 24 letters |
 | IBAN-like numbers | `[A-Z]{2}\d{2}[A-Z0-9]{10,30}` |
 | MRZ lines | `[A-Z0-9<]{30,}` |
 
-`codehunters.pii.log.extra-patterns` adds regular expressions on top.
+`codehunters.pii.log.extra-patterns` adds regular expressions on top. A rule with a named group
+`keep` leaves the text of a `keep` match unchanged; the digit-run rule uses it for UUIDs and ISO
+dates. Patterns without a `keep` group mask every match.
 
 **Structured JSON logs** (`logging.structured.format.console` / `.file`): `PiiStructuredLoggingCustomizer`
 is a `StructuredLoggingJsonMembersCustomizer` registered in `META-INF/spring.factories`. Boot loads
@@ -97,12 +99,20 @@ itself.
 `EventPayloadGuard.check(payload)` serializes the payload with the application's `JsonMapper` and
 walks every object and array. It throws `PiiGuardViolation` when:
 
-- a field name is in `codehunters.pii.event.denied-fields` (exact match, at any depth):
-  `payload field $.document.value is not allowed`
+- a field name is denied, at any depth: `payload field $.document.value is not allowed`. Denied
+  names are `EventPayloadGuard.DEFAULT_DENIED_FIELDS` plus `codehunters.pii.event.denied-fields`,
+  matched ignoring case, `_` and `-` (`raw_text`, `RAW_TEXT` and `raw-text` all match `rawText`)
 - a string is longer than `codehunters.pii.event.max-string-length`:
   `payload field $.pages[2].summary exceeds 1024 characters`
+- a key is longer than the same limit: `payload key under $.balances exceeds 1024 characters`
+- binary data is longer than the limit in bytes: `payload field $.page exceeds 1024 bytes`
+- a node cannot be inspected (a raw JSON value or another embedded object):
+  `payload field $.blob cannot be inspected`
 
-The message names the JSON path, never the value. The bean is registered when a `JsonMapper` bean
+The message names the JSON path, never the value. A map key can itself be data, so a key appears
+in the path only when it looks like a property name: a lower-case letter first, then only letters,
+digits or `_`, at most 40 characters. Every other key appears as `<key#N>`, N being its 0-based
+position in its object: `payload field $.balances.<key#0>.note exceeds 1024 characters`. The bean is registered when a `JsonMapper` bean
 exists.
 
 Call it explicitly in the service's outbox adapter, right before `OutboxWriter.save`, inside the
@@ -127,7 +137,7 @@ Do not wrap or proxy the `OutboxWriter` bean: the JDBC adapter that implements i
 | `codehunters.pii.enabled` | `true` | `false` registers nothing and turns the structured log customizer into a no-op |
 | `codehunters.pii.span.allowed-keys` | empty | Span tag keys exported on top of the generic allowlist, exact match |
 | `codehunters.pii.log.extra-patterns` | empty | Regular expressions masked on top of the default rules |
-| `codehunters.pii.event.denied-fields` | `value,rawText,text,content,ocrText` | JSON field names a payload must never carry |
+| `codehunters.pii.event.denied-fields` | `value,rawText,text,content,ocrText` | JSON field names a payload must never carry, added to the defaults (setting it never removes them); matched ignoring case, `_` and `-` |
 | `codehunters.pii.event.max-string-length` | `1024` | Longest string a payload may carry; must be > 0 |
 
 There are no property aliases (ADR 0021).
@@ -136,8 +146,16 @@ There are no property aliases (ADR 0021).
 
 - The span **status description** is outside a `SpanFilter`'s reach; the tracing bridge fills it
   with the exception message. Exception messages must never carry document values.
-- Log rules are heuristics. Dates written as `2026-12-09` inside a message match the digit-run rule
-  and are masked; values without a recognisable shape (a name, an address) are not.
-- Denied field names match exactly: `rawText` is denied, `raw_text` is not unless listed.
+- Log rules are heuristics. Values without a recognisable shape (a name, an address) are not
+  masked. UUIDs and ISO dates such as `2026-12-09` are kept; a date followed by more digits is part
+  of a digit run and is masked.
+- The email local part is bounded at 256 characters (RFC 5321 allows 64). A longer local part is
+  masked from its 256th-last character onward; the characters before stay. The bound keeps
+  matching linear: 100,000 characters are scanned in milliseconds.
+- Denied field names are matched after lower-casing and removing `_` and `-`. A name that only
+  contains a denied name (`textLength`, `contentType`) is allowed.
+- A lower-camel map key that is a value, such as a surname (`smith`), still looks like a property
+  name and is printed in guard messages. Value-keyed payloads are forbidden by ADR 0006/0009; the
+  guard is defence in depth.
 - `%piiMsg` masks the message only; MDC values, key-value pairs and stack traces in a pattern layout
   are written as Logback renders them.

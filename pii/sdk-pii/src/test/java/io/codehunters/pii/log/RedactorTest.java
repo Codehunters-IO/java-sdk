@@ -6,13 +6,39 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.util.List;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class RedactorTest {
 
   private static final String MASK = "[REDACTED]";
 
+  private static final long MAX_MILLIS = 200;
+
   private final Redactor redactor = Redactor.defaults();
+
+  static Stream<Arguments> emailsFollowedByPunctuation() {
+    return Stream.of(
+        Arguments.of("mail a@b.com.", "mail " + MASK + "."),
+        Arguments.of("mail john.doe@acme.example.", "mail " + MASK + "."),
+        Arguments.of("a@b.com,", MASK + ","),
+        Arguments.of("(a@b.com)", "(" + MASK + ")"),
+        Arguments.of("<a@b.com>", "<" + MASK + ">"));
+  }
+
+  static Stream<String> pathologicalInputs() {
+    return Stream.of(
+        "a".repeat(100_000),
+        "A".repeat(100_000),
+        "A1".repeat(50_000),
+        "a.".repeat(50_000),
+        "1-".repeat(50_000),
+        "a@".repeat(50_000));
+  }
 
   @Test
   void should_mask_long_digit_runs_emails_iban_like_and_mrz_lines_when_redacting() {
@@ -70,5 +96,55 @@ class RedactorTest {
   void should_fail_fast_when_an_extra_pattern_is_invalid() {
     assertThatThrownBy(() -> redactor.withExtra(List.of("[unclosed")))
         .isInstanceOf(PatternSyntaxException.class);
+  }
+
+  @ParameterizedTest
+  @MethodSource("emailsFollowedByPunctuation")
+  void should_mask_an_email_when_followed_by_punctuation(String text, String expected) {
+    assertThat(redactor.redact(text)).isEqualTo(expected);
+  }
+
+  @ParameterizedTest
+  @ValueSource(ints = {64, 100})
+  void should_mask_an_email_with_a_100_character_local_part(int localPartLength) {
+    assertThat(redactor.redact("x".repeat(localPartLength) + "@b.com")).isEqualTo(MASK);
+  }
+
+  @ParameterizedTest
+  @MethodSource("pathologicalInputs")
+  void should_redact_pathological_input_within_200_ms(String text) {
+    redactor.redact("warm up a@b.com 4111 1111 1111 1111");
+
+    long started = System.nanoTime();
+    redactor.redact(text);
+    long elapsedMillis = (System.nanoTime() - started) / 1_000_000;
+
+    assertThat(elapsedMillis).isLessThan(MAX_MILLIS);
+  }
+
+  @Test
+  void should_leave_a_long_run_of_lower_case_letters_unchanged() {
+    String text = "a".repeat(100_000);
+
+    assertThat(redactor.redact(text)).isEqualTo(text);
+  }
+
+  @ParameterizedTest
+  @ValueSource(
+      strings = {
+        "id 123e4567-e89b-12d3-a456-426614174000",
+        "id 123E4567-E89B-12D3-A456-426614174000",
+        "on 2026-12-16",
+        "at 2026-12-16T10:15:00Z"
+      })
+  void should_keep_uuids_and_iso_dates_when_redacting(String text) {
+    assertThat(redactor.redact(text)).isEqualTo(text);
+  }
+
+  @ParameterizedTest
+  @ValueSource(
+      strings = {"card 4111 1111 1111 1111", "card 4111-1111-1111-1111", "acct 123456789012"})
+  void should_still_mask_card_numbers_when_dates_are_kept(String text) {
+    assertThat(redactor.redact(text)).isEqualTo(text.substring(0, 5) + MASK);
   }
 }

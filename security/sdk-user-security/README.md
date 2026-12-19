@@ -146,6 +146,12 @@ List<DocumentView> documents(@ActiveOrganization OrganizationContext organizatio
 }
 ```
 
+`@ActiveOrganization OrganizationContext` is the only supported shape. Every other
+`OrganizationContext` parameter (no annotation, `Optional`, `@ModelAttribute`, `@RequestBody`), and
+`@ActiveOrganization` when no `OrganizationContextResolver` is registered (security disabled,
+`@WebMvcTest` slices), fails closed with `IllegalStateException`: it is never data-bound from the
+request.
+
 - Resolution is lazy and happens **once per request**: the result is cached in the request
   attribute `io.codehunters.security.organization.OrganizationContext`. Code outside MVC calls
   `OrganizationContextResolver.resolve(request)`. Endpoints without the parameter (actuator, public
@@ -197,6 +203,7 @@ logged at `WARN` with the code only, never the selector, alias, id or token.
 | `x-user-id` / `x-user-roles` disagree with the token, or come without a token | 401, `application/problem+json` |
 | `@PreAuthorize` denies | 403 |
 | `@ActiveOrganization` denied (see [Active organization](#active-organization)) | 403 |
+| Unsupported `OrganizationContext` parameter shape, or no resolver registered | 500 (developer error, never bound) |
 
 With `sdk-web` (its errors part) on the classpath, 401 and 403 bodies are `application/problem+json` with
 `code` and `traceId`, and the 401 keeps the bearer `WWW-Authenticate` challenge. Any application
