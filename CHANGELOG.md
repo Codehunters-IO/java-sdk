@@ -7,9 +7,10 @@ Releases are tagged `sdk-<module>/vX.Y.Z` (`bom/vX.Y.Z` for the BOM) by the run 
 
 | Module | Current | Changelog | Migration |
 |---|---|---|---|
-| `sdk-bom` | 7.4.1 | [below](#sdk-bom-741) | — |
-| `sdk-user-security` | 6.1.1 | [CHANGELOG](security/sdk-user-security/CHANGELOG.md) | [4.0](security/sdk-user-security/MIGRATION-4.0.md) · [5.0](security/sdk-user-security/MIGRATION-5.0.md) · [6.0](security/sdk-user-security/MIGRATION-6.0.md) |
+| `sdk-bom` | 7.5.0 | [below](#sdk-bom-750) | — |
+| `sdk-user-security` | 6.2.0 | [CHANGELOG](security/sdk-user-security/CHANGELOG.md) | [4.0](security/sdk-user-security/MIGRATION-4.0.md) · [5.0](security/sdk-user-security/MIGRATION-5.0.md) · [6.0](security/sdk-user-security/MIGRATION-6.0.md) |
 | `sdk-user-security-authz` | 6.0.0 | [CHANGELOG](security/sdk-user-security-authz/CHANGELOG.md) | [4.0](security/sdk-user-security-authz/MIGRATION-4.0.md) · [5.0](security/sdk-user-security-authz/MIGRATION-5.0.md) · [6.0](security/sdk-user-security-authz/MIGRATION-6.0.md) |
+| `sdk-user-security-test` | 1.0.0 | [CHANGELOG](security/sdk-user-security-test/CHANGELOG.md) | — |
 | `sdk-pii` | 1.0.1 | [CHANGELOG](pii/sdk-pii/CHANGELOG.md) | — |
 | `sdk-pii-test` | 1.0.1 | [CHANGELOG](pii/sdk-pii-test/CHANGELOG.md) | — |
 | `sdk-tracing` | 3.0.0 | [CHANGELOG](sdk-tracing/CHANGELOG.md) | [2.0](sdk-tracing/MIGRATION-2.0.md) · [3.0](sdk-tracing/MIGRATION-3.0.md) |
@@ -28,6 +29,17 @@ Releases are tagged `sdk-<module>/vX.Y.Z` (`bom/vX.Y.Z` for the BOM) by the run 
 | `sdk-jasper` | 2.1.0 | [CHANGELOG](sdk-jasper/CHANGELOG.md) | [2.0](sdk-jasper/MIGRATION-2.0.md) · [from commons-support](sdk-jasper/MIGRATION-from-commons-support.md) |
 | `sdk-jpa` | 4.0.0 | [CHANGELOG](sdk-jpa/CHANGELOG.md) | [2.0](sdk-jpa/MIGRATION-2.0.md) · [3.0](sdk-jpa/MIGRATION-3.0.md) · [4.0](sdk-jpa/MIGRATION-4.0.md) · [from commons-support](sdk-jpa/MIGRATION-from-commons-support.md) |
 | `sdk-geo-validation` | 2.0.0 | [CHANGELOG](sdk-geo-validation/CHANGELOG.md) | [2.0](sdk-geo-validation/MIGRATION-2.0.md) |
+
+## sdk-bom 7.5.0
+
+- `sdk-user-security` 6.2.0: every response carries `Cache-Control: no-store`, the SDK's 401 and 403
+  included, through a servlet filter that survives an application `SecurityFilterChain`; opt out with
+  `codehunters.security.cache-control.no-store=false`. A second `FilterRegistrationBean` is now in the
+  context: look registrations up by name.
+- `sdk-user-security-test` 1.0.0 (new, test scope): an in-process realm that signs user and machine
+  tokens, and `OrganizationNegativeCases`, the organization case set (positive controls, 401, the
+  403s for a missing, foreign or id-less organization, no-store) a service runs against its own
+  endpoint in one line.
 
 ## sdk-bom 7.4.1
 
