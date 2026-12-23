@@ -65,7 +65,15 @@ class KeycloakAuthzAutoConfigurationTest {
   @Test
   void should_keep_enforcer_out_of_the_servlet_filters_when_enabled() {
     enabled.run(
-        context -> assertThat(context.getBean(FilterRegistrationBean.class).isEnabled()).isFalse());
+        // Looked up by name: sdk-user-security 6.2.0 registers its own no-store filter as well.
+        context ->
+            assertThat(
+                    context
+                        .getBean(
+                            "keycloakPolicyEnforcerFilterRegistration",
+                            FilterRegistrationBean.class)
+                        .isEnabled())
+                .isFalse());
   }
 
   @Test
