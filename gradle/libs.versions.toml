@@ -17,6 +17,8 @@ openpdf = "1.3.43"
 jackson2 = "2.21.7"
 jackson3 = "3.1.7"
 tomcat = "11.0.26"
+# Same version spring-security-oauth2-jose brings under the Boot BOM; Boot does not manage it.
+nimbus-jose-jwt = "10.9.1"
 
 [libraries]
 spring-boot-dependencies = { module = "org.springframework.boot:spring-boot-dependencies", version.ref = "spring-boot" }
@@ -40,6 +42,7 @@ jackson2-dataformat-xml = { module = "com.fasterxml.jackson.dataformat:jackson-d
 openpdf = { module = "com.github.librepdf:openpdf", version.ref = "openpdf" }
 pdfbox = { module = "org.apache.pdfbox:pdfbox", version.ref = "pdfbox" }
 uap-java = { module = "com.github.ua-parser:uap-java", version.ref = "uap-java" }
+nimbus-jose-jwt = { module = "com.nimbusds:nimbus-jose-jwt", version.ref = "nimbus-jose-jwt" }
 archunit-junit5 = { module = "com.tngtech.archunit:archunit-junit5", version.ref = "archunit" }
 spotless-gradle-plugin = { module = "com.diffplug.spotless:spotless-plugin-gradle", version.ref = "spotless" }
 
