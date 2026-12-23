@@ -97,10 +97,14 @@ class TestTokensTest {
     assertThat(realm.properties())
         .containsExactlyInAnyOrderEntriesOf(
             Map.of(
-                "codehunters.security.url", realm.url(),
-                "codehunters.security.realm", REALM,
-                "codehunters.security.allow-insecure-http", "true",
-                "codehunters.security.audiences[0]", AUDIENCE));
+                "codehunters.security.url",
+                realm.url(),
+                "codehunters.security.realm",
+                REALM,
+                "codehunters.security.allow-insecure-http",
+                "true",
+                "codehunters.security.audiences[0]",
+                AUDIENCE));
     assertThatThrownBy(() -> realm.properties().put("x", "y"))
         .isInstanceOf(UnsupportedOperationException.class);
     assertThat(realm.audience()).isEqualTo(AUDIENCE);
