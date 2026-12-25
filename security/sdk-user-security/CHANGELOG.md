@@ -1,6 +1,18 @@
 # Changelog — sdk-user-security
 
 
+## 6.2.0
+
+### Added
+- Every response carries `Cache-Control: no-store`, the SDK's own 401 and 403 included
+  (`NoStoreCacheControlFilter`). It is registered as a servlet filter at the highest precedence,
+  outside the SDK's security chain, so it survives an application that declares its own
+  `SecurityFilterChain`. Opt out with `codehunters.security.cache-control.no-store=false`.
+
+### Changed
+- The application context now holds a second `FilterRegistrationBean`; code that looks one up by type
+  alone must look it up by name.
+
 ## 6.1.1
 
 ### Security

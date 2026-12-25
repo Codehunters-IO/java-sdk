@@ -2,7 +2,7 @@ plugins {
     id("codehunters.java-library")
 }
 
-version = "6.1.1"
+version = "6.2.0"
 description = "Keycloak-backed request authentication for servlet applications."
 
 codehuntersPackages {

@@ -83,6 +83,7 @@ rejects a token without `sub` as an invalid bearer token (401).
 | `codehunters.security.excluded-paths` | `[]` | No security at all (health probes) |
 | `codehunters.security.cors.*` | see below | `allowed-origins` `[]`, `allowed-methods` GET/POST/PUT/DELETE/PATCH/OPTIONS, `allowed-headers` `*`, `allow-credentials` `false`, `max-age` `3600` |
 | `codehunters.security.method-security.enabled` | `true` | `false` leaves `@EnableMethodSecurity` to the application |
+| `codehunters.security.cache-control.no-store` | `true` | Every response carries `Cache-Control: no-store`; see [Response caching](#response-caching) |
 | `codehunters.security.introspection.enabled` | `false` | `true` rejects tokens of revoked sessions; see [Session introspection](#session-introspection) |
 | `codehunters.security.introspection.client-id` | — | Required when introspection is enabled |
 | `codehunters.security.introspection.client-secret` | — | Required when introspection is enabled |
@@ -94,6 +95,16 @@ rejects a token without `sub` as an invalid bearer token (401).
 
 Missing or invalid required keys fail startup. Path patterns use Spring's `PathPattern` syntax:
 `**` is only allowed at the end (`/api/**`), unlike 2.x's Ant patterns (`/api/**/health`).
+
+### Response caching
+
+Every response carries `Cache-Control: no-store`, the SDK's own 401 and 403 included. Responses of a
+secured service carry organization data, so no browser, edge or proxy may keep a copy, even when one
+of them is misconfigured. The header is written by `NoStoreCacheControlFilter`, a servlet filter
+registered ahead of every other one and outside the SDK's security chain, so it still applies when
+the application declares its own `SecurityFilterChain`. Spring Security's cache-control writer backs
+off when the header is present, so the response carries a single value. A handler that sets its own
+`Cache-Control` replaces it. Turn it off with `codehunters.security.cache-control.no-store=false`.
 
 ### Session introspection
 
