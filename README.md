@@ -16,9 +16,10 @@ artifact is `io.codehunters:sdk-*`. Build conventions live in `build-logic/` and
 
 | Module | Package | Version | Docs |
 |---|---|---|---|
-| `sdk-bom` | — (BOM, `java-platform`) | 7.4.1 | [below](#using-the-bom) |
-| `sdk-user-security` | `io.codehunters.security` | 6.1.1 | [README](security/sdk-user-security/README.md) · [MIGRATION 6.0](security/sdk-user-security/MIGRATION-6.0.md) |
+| `sdk-bom` | — (BOM, `java-platform`) | 7.5.0 | [below](#using-the-bom) |
+| `sdk-user-security` | `io.codehunters.security` | 6.2.0 | [README](security/sdk-user-security/README.md) · [MIGRATION 6.0](security/sdk-user-security/MIGRATION-6.0.md) |
 | `sdk-user-security-authz` | `io.codehunters.security.authz` | 6.0.0 | [README](security/sdk-user-security-authz/README.md) · [MIGRATION 6.0](security/sdk-user-security-authz/MIGRATION-6.0.md) |
+| `sdk-user-security-test` | `io.codehunters.security.testing` | 1.0.0 | [README](security/sdk-user-security-test/README.md) · [CHANGELOG](security/sdk-user-security-test/CHANGELOG.md) |
 | `sdk-pii` | `io.codehunters.pii` | 1.0.1 | [README](pii/sdk-pii/README.md) · [CHANGELOG](pii/sdk-pii/CHANGELOG.md) |
 | `sdk-pii-test` | `io.codehunters.pii.testing` | 1.0.1 | [README](pii/sdk-pii-test/README.md) · [CHANGELOG](pii/sdk-pii-test/CHANGELOG.md) |
 | `sdk-tracing` | `io.codehunters.tracing` | 3.0.0 | [README](sdk-tracing/README.md) · [MIGRATION 3.0](sdk-tracing/MIGRATION-3.0.md) |
@@ -55,7 +56,7 @@ Gradle:
 
 ```kotlin
 dependencies {
-    implementation(platform("io.codehunters:sdk-bom:7.4.1"))
+    implementation(platform("io.codehunters:sdk-bom:7.5.0"))
     implementation("io.codehunters:sdk-user-security")
     implementation("io.codehunters:sdk-event-messaging-jdbc")
     implementation("io.codehunters:sdk-event-messaging-rabbit")
@@ -70,7 +71,7 @@ Maven:
     <dependency>
       <groupId>io.codehunters</groupId>
       <artifactId>sdk-bom</artifactId>
-      <version>7.4.1</version>
+      <version>7.5.0</version>
       <type>pom</type>
       <scope>import</scope>
     </dependency>

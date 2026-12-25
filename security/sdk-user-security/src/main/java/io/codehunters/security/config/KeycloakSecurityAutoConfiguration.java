@@ -15,6 +15,7 @@ import io.codehunters.security.mvc.CurrentPrincipalArgumentResolver;
 import io.codehunters.security.organization.OrganizationContextResolver;
 import io.codehunters.security.session.ActiveSessionValidator;
 import io.codehunters.security.session.SessionIntrospector;
+import io.codehunters.security.web.NoStoreCacheControlFilter;
 import io.micrometer.core.instrument.FunctionCounter;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Tags;
@@ -36,6 +37,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.Ordered;
@@ -150,6 +152,25 @@ public class KeycloakSecurityAutoConfiguration {
   static SmartInitializingSingleton introspectionCredentialsCheck(
       KeycloakSecurityProperties properties) {
     return () -> IntrospectionCredentialsCheck.warnIfUnused(properties.introspection());
+  }
+
+  /**
+   * Marks every response {@code Cache-Control: no-store}, the SDK's own 401 and 403 included.
+   * Registered as a servlet filter ahead of every other one rather than inside the SDK's security
+   * chain, so it still applies when the application declares its own {@link SecurityFilterChain}.
+   * Turned off with {@code codehunters.security.cache-control.no-store=false}.
+   *
+   * @return the filter registration
+   */
+  @Bean
+  @ConditionalOnBooleanProperty(
+      name = "codehunters.security.cache-control.no-store",
+      havingValue = true,
+      matchIfMissing = true)
+  public FilterRegistrationBean<NoStoreCacheControlFilter> noStoreCacheControlFilterRegistration() {
+    var registration = new FilterRegistrationBean<>(new NoStoreCacheControlFilter());
+    registration.setOrder(Ordered.HIGHEST_PRECEDENCE);
+    return registration;
   }
 
   /**

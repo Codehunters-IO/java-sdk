@@ -33,6 +33,7 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  * @param excludedPaths path patterns that bypass request security entirely
  * @param cors CORS configuration
  * @param introspection per-request session validation
+ * @param cacheControl the {@code Cache-Control} header set on every response
  */
 @ConfigurationProperties("codehunters.security")
 public record KeycloakSecurityProperties(
@@ -49,7 +50,8 @@ public record KeycloakSecurityProperties(
     @DefaultValue List<String> publicPaths,
     @DefaultValue List<String> excludedPaths,
     @DefaultValue Cors cors,
-    @DefaultValue Introspection introspection) {
+    @DefaultValue Introspection introspection,
+    @DefaultValue CacheControl cacheControl) {
 
   private static final String PREFIX = "codehunters.security.";
 
@@ -121,6 +123,15 @@ public record KeycloakSecurityProperties(
       @DefaultValue("*") List<String> allowedHeaders,
       boolean allowCredentials,
       @DefaultValue("3600") long maxAge) {}
+
+  /**
+   * {@code Cache-Control} header set on every response, outside the security filter chain so it
+   * also applies when the application declares its own chain.
+   *
+   * @param noStore whether every response carries {@code Cache-Control: no-store}; on by default
+   *     because responses carry organization data that no browser, edge or proxy may cache
+   */
+  public record CacheControl(@DefaultValue("true") boolean noStore) {}
 
   /**
    * Per-request session validation through Keycloak token introspection.
